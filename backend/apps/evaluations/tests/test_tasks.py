@@ -8,7 +8,7 @@ from apps.evaluations.events import GradingEvent
 from apps.evaluations.models import Scorecard
 from apps.evaluations.tasks import ScorecardValidationError, evaluate_match_task
 from apps.matches.models import MatchStatus
-from apps.matches.tests.factories import MatchFactory
+from apps.matches.tests.factories import MatchFactory, MessageFactory, RoundFactory
 
 pytestmark = pytest.mark.django_db
 
@@ -158,6 +158,17 @@ def test_recovers_after_transient_invalid_json_followed_by_a_valid_response():
     match.refresh_from_db()
     assert match.status == MatchStatus.COMPLETED
     assert Scorecard.objects.filter(match=match).exists()
+
+
+def test_judge_receives_the_full_transcript():
+    match = _match_in_evaluating()
+    content = " ".join(f"word{i}" for i in range(500))
+    MessageFactory(round=RoundFactory(match=match), match=match, content=content)
+
+    with patch(JUDGE_TARGET, return_value=_valid_response()) as mock_judge:
+        evaluate_match_task.apply(args=[str(match.id)])
+
+    assert content in mock_judge.call_args.args[0]
 
 
 def test_validation_error_raised_by_the_sdk_is_retried():

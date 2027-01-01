@@ -40,12 +40,12 @@ def generate_opponent_reply(system_prompt: str, context_payload: ContextPayload)
     return next(block.text for block in response.content if block.type == "text")
 
 
-def generate_scorecard_response(context_payload: ContextPayload) -> str:
+def generate_scorecard_response(transcript: str) -> str:
     response = _client(settings.JUDGE_TIMEOUT_SECONDS).messages.parse(
         model=settings.ANTHROPIC_MODEL,
         max_tokens=SCORECARD_MAX_TOKENS,
         system=JUDGE_SYSTEM_PROMPT,
-        messages=[{"role": "user", "content": _compose_user_content(context_payload)}],
+        messages=[{"role": "user", "content": transcript}],
         output_format=ScorecardSchema,
     )
 

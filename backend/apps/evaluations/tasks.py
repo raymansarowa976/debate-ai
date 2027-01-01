@@ -5,7 +5,7 @@ from django.db import transaction
 from pydantic import ValidationError
 
 from apps.evaluations.ai.client import generate_scorecard_response
-from apps.evaluations.ai.context import build_context_payload
+from apps.evaluations.ai.context import build_judge_transcript
 from apps.evaluations.ai.schemas import ScorecardSchema
 from apps.evaluations.events import GradingEvent, publish_grading_event
 from apps.evaluations.models import Scorecard
@@ -29,12 +29,12 @@ def evaluate_match_task(self, match_id):
     publish_grading_event(match_id, GradingEvent.JUDGE_START)
 
     match = Match.objects.get(id=match_id)
-    context_payload = build_context_payload(match)
+    transcript = build_judge_transcript(match)
 
     try:
         # The SDK validates against the schema too, so this call can also raise
         # ValidationError and must be covered by the retry.
-        raw_response = generate_scorecard_response(context_payload)
+        raw_response = generate_scorecard_response(transcript)
         scorecard_data = ScorecardSchema.model_validate_json(raw_response)
     except ValidationError as exc:
         logger.warning(
