@@ -30,9 +30,11 @@ def evaluate_match_task(self, match_id):
 
     match = Match.objects.get(id=match_id)
     context_payload = build_context_payload(match)
-    raw_response = generate_scorecard_response(context_payload)
 
     try:
+        # The SDK validates against the schema too, so this call can also raise
+        # ValidationError and must be covered by the retry.
+        raw_response = generate_scorecard_response(context_payload)
         scorecard_data = ScorecardSchema.model_validate_json(raw_response)
     except ValidationError as exc:
         logger.warning(

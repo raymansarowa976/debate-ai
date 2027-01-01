@@ -2,6 +2,7 @@ import json
 from unittest.mock import patch
 
 import pytest
+from pydantic_core import ValidationError
 
 from apps.evaluations.events import GradingEvent
 from apps.evaluations.models import Scorecard
@@ -157,3 +158,17 @@ def test_recovers_after_transient_invalid_json_followed_by_a_valid_response():
     match.refresh_from_db()
     assert match.status == MatchStatus.COMPLETED
     assert Scorecard.objects.filter(match=match).exists()
+
+
+def test_validation_error_raised_by_the_sdk_is_retried():
+    match = _match_in_evaluating()
+
+    def invalid_then_valid():
+        yield ValidationError.from_exception_data("ScorecardSchema", [])
+        yield _valid_response()
+
+    with patch(JUDGE_TARGET, side_effect=invalid_then_valid()) as mock_judge:
+        result = evaluate_match_task.apply(args=[str(match.id)])
+
+    assert not result.failed()
+    assert mock_judge.call_count == 2
