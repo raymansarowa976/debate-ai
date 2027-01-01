@@ -1,3 +1,4 @@
+import json
 from dataclasses import dataclass
 
 from apps.matches.models import SenderType
@@ -35,6 +36,32 @@ def build_context_payload(match) -> ContextPayload:
         ai_stance=match.ai_stance,
         rolling_summary=rolling_summary,
         latest_statement=latest_statement,
+    )
+
+
+def build_judge_transcript(match) -> str:
+    """Return the full, untruncated debate as JSON for the judge.
+
+    JSON keeps message boundaries unambiguous, so a user cannot forge an AI
+    turn by typing something that looks like one.
+    """
+    return json.dumps(
+        {
+            "topic": match.topic,
+            "user_stance": match.user_stance,
+            "ai_stance": match.ai_stance,
+            "messages": [
+                {
+                    "round": message.round.round_number,
+                    "side": message.sender,
+                    "content": message.content,
+                }
+                for message in match.messages.select_related("round").order_by(
+                    "round__round_number", "created_at"
+                )
+            ],
+        },
+        ensure_ascii=False,
     )
 
 

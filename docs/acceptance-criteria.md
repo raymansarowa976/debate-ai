@@ -106,7 +106,7 @@
 ### Issue 3.2: Implement Pydantic Evaluation Schema Validation & Retry Handlers
 *   **Description:** Build strict ingestion schemas for the AI judge's feedback data models alongside failure handling.
 *   **Acceptance Criteria:**
-    *   [x] Establish a strict `Pydantic` schema class parsing four designated integer fields (`logic`, `evidence`, `rhetoric`, `adherence`) along with a structured dictionary list for `fallacies_detected`.
+    *   [x] Establish a strict `Pydantic` schema class parsing four designated integer fields (`logic`, `evidence`, `rhetoric`, `adherence`) for each side (`user`, `ai`) along with a structured dictionary list for `fallacies_detected`.
     *   [x] Implement an exponential back-off automated task retry system inside the Celery worker configuration block capped at 3 max attempts.
     *   [x] Ensure a clean database transactional update that shifts the match record to `COMPLETED` and appends the final valid scorecard JSON data upon processing.
 *   **Verification:** Covered by **Test 6 (Backend)**. Mock invalid JSON configurations and ensure error traps catch data errors and rerun the handler cleanly.

@@ -9,9 +9,10 @@ from apps.evaluations.ai.client import (
 )
 from apps.evaluations.ai.context import ContextPayload
 from apps.evaluations.ai.prompts import JUDGE_SYSTEM_PROMPT
-from apps.evaluations.ai.schemas import FallacyDetail, ScorecardSchema
+from apps.evaluations.ai.schemas import FallacyDetail, ScorecardSchema, SideScores
 
 ANTHROPIC_CLS = "apps.evaluations.ai.client.anthropic.Anthropic"
+TRANSCRIPT = '{"topic": "Should AI write laws?", "messages": []}'
 
 
 def _payload():
@@ -31,12 +32,12 @@ def _text_response(text):
 
 def _scorecard():
     return ScorecardSchema(
-        logic=80,
-        evidence=70,
-        rhetoric=60,
-        adherence=90,
+        user=SideScores(logic=80, evidence=70, rhetoric=60, adherence=90),
+        ai=SideScores(logic=75, evidence=65, rhetoric=70, adherence=95),
         fallacies_detected=[
-            FallacyDetail(type="strawman", explanation="Misrepresented the claim.")
+            FallacyDetail(
+                side="AI", type="strawman", explanation="Misrepresented the claim."
+            )
         ],
     )
 
@@ -114,7 +115,7 @@ def test_generate_scorecard_response_returns_the_parsed_scorecard_as_json(
     mock_client.messages.parse.return_value = mock_response
     mock_anthropic_cls.return_value = mock_client
 
-    result = generate_scorecard_response(_payload())
+    result = generate_scorecard_response(TRANSCRIPT)
 
     assert ScorecardSchema.model_validate_json(result) == _scorecard()
 
@@ -129,7 +130,7 @@ def test_generate_scorecard_response_uses_the_judge_system_prompt_and_schema(
     mock_client.messages.parse.return_value = mock_response
     mock_anthropic_cls.return_value = mock_client
 
-    generate_scorecard_response(_payload())
+    generate_scorecard_response(TRANSCRIPT)
 
     _, kwargs = mock_client.messages.parse.call_args
     assert kwargs["system"] == JUDGE_SYSTEM_PROMPT
@@ -138,7 +139,7 @@ def test_generate_scorecard_response_uses_the_judge_system_prompt_and_schema(
 
 
 @patch(ANTHROPIC_CLS)
-def test_generate_scorecard_response_includes_context_in_the_user_message(
+def test_generate_scorecard_response_sends_the_transcript_as_the_user_message(
     mock_anthropic_cls,
 ):
     mock_client = MagicMock()
@@ -146,14 +147,11 @@ def test_generate_scorecard_response_includes_context_in_the_user_message(
     mock_response.parsed_output = _scorecard()
     mock_client.messages.parse.return_value = mock_response
     mock_anthropic_cls.return_value = mock_client
-    payload = _payload()
 
-    generate_scorecard_response(payload)
+    generate_scorecard_response(TRANSCRIPT)
 
     _, kwargs = mock_client.messages.parse.call_args
-    messages = kwargs["messages"]
-    assert payload.rolling_summary in messages[0]["content"]
-    assert payload.latest_statement in messages[0]["content"]
+    assert kwargs["messages"] == [{"role": "user", "content": TRANSCRIPT}]
 
 
 @patch(ANTHROPIC_CLS)
@@ -166,10 +164,10 @@ def test_generate_scorecard_response_is_constructed_with_the_configured_timeout(
     mock_client.messages.parse.return_value = mock_response
     mock_anthropic_cls.return_value = mock_client
 
-    generate_scorecard_response(_payload())
+    generate_scorecard_response(TRANSCRIPT)
 
     _, kwargs = mock_anthropic_cls.call_args
-    assert kwargs["timeout"] == 8
+    assert kwargs["timeout"] == 60
 
 
 @patch(ANTHROPIC_CLS)
@@ -181,4 +179,4 @@ def test_generate_scorecard_response_propagates_errors_instead_of_falling_back(
     mock_anthropic_cls.return_value = mock_client
 
     with pytest.raises(TimeoutError):
-        generate_scorecard_response(_payload())
+        generate_scorecard_response(TRANSCRIPT)
