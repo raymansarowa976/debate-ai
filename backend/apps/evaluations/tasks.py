@@ -9,6 +9,7 @@ from apps.evaluations.ai.context import build_judge_transcript
 from apps.evaluations.ai.schemas import ScorecardSchema
 from apps.evaluations.events import GradingEvent, publish_grading_event
 from apps.evaluations.models import Scorecard
+from apps.evaluations.scoring import determine_winner
 from apps.matches.models import Match, MatchStatus
 
 logger = logging.getLogger(__name__)
@@ -62,6 +63,7 @@ def evaluate_match_task(self, match_id):
                     fallacy.model_dump()
                     for fallacy in scorecard_data.fallacies_detected
                 ],
+                "winner": determine_winner(scorecard_data),
             },
         )
         match.status = MatchStatus.COMPLETED

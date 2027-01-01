@@ -5,7 +5,7 @@ import pytest
 from pydantic_core import ValidationError
 
 from apps.evaluations.events import GradingEvent
-from apps.evaluations.models import Scorecard
+from apps.evaluations.models import Scorecard, WinnerChoice
 from apps.evaluations.tasks import ScorecardValidationError, evaluate_match_task
 from apps.matches.models import MatchStatus
 from apps.matches.tests.factories import MatchFactory, MessageFactory, RoundFactory
@@ -62,6 +62,7 @@ def test_valid_scorecard_completes_the_match_and_persists_the_scorecard():
     assert scorecard.ai_evidence_score == 55
     assert scorecard.ai_rhetoric_score == 75
     assert scorecard.ai_adherence_score == 85
+    assert scorecard.winner == WinnerChoice.USER
     assert scorecard.fallacies == [
         {
             "side": "AI",
