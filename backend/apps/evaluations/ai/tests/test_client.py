@@ -9,7 +9,7 @@ from apps.evaluations.ai.client import (
 )
 from apps.evaluations.ai.context import ContextPayload
 from apps.evaluations.ai.prompts import JUDGE_SYSTEM_PROMPT
-from apps.evaluations.ai.schemas import FallacyDetail, ScorecardSchema
+from apps.evaluations.ai.schemas import FallacyDetail, ScorecardSchema, SideScores
 
 ANTHROPIC_CLS = "apps.evaluations.ai.client.anthropic.Anthropic"
 TRANSCRIPT = '{"topic": "Should AI write laws?", "messages": []}'
@@ -32,12 +32,12 @@ def _text_response(text):
 
 def _scorecard():
     return ScorecardSchema(
-        logic=80,
-        evidence=70,
-        rhetoric=60,
-        adherence=90,
+        user=SideScores(logic=80, evidence=70, rhetoric=60, adherence=90),
+        ai=SideScores(logic=75, evidence=65, rhetoric=70, adherence=95),
         fallacies_detected=[
-            FallacyDetail(type="strawman", explanation="Misrepresented the claim.")
+            FallacyDetail(
+                side="AI", type="strawman", explanation="Misrepresented the claim."
+            )
         ],
     )
 

@@ -50,10 +50,14 @@ def evaluate_match_task(self, match_id):
         Scorecard.objects.update_or_create(
             match=match,
             defaults={
-                "logic_score": scorecard_data.logic,
-                "evidence_score": scorecard_data.evidence,
-                "rhetoric_score": scorecard_data.rhetoric,
-                "adherence_score": scorecard_data.adherence,
+                "user_logic_score": scorecard_data.user.logic,
+                "user_evidence_score": scorecard_data.user.evidence,
+                "user_rhetoric_score": scorecard_data.user.rhetoric,
+                "user_adherence_score": scorecard_data.user.adherence,
+                "ai_logic_score": scorecard_data.ai.logic,
+                "ai_evidence_score": scorecard_data.ai.evidence,
+                "ai_rhetoric_score": scorecard_data.ai.rhetoric,
+                "ai_adherence_score": scorecard_data.ai.adherence,
                 "fallacies": [
                     fallacy.model_dump()
                     for fallacy in scorecard_data.fallacies_detected

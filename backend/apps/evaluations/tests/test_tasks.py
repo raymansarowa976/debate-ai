@@ -21,12 +21,14 @@ PUBLISH_TARGET = "apps.evaluations.tasks.publish_grading_event"
 def _valid_response():
     return json.dumps(
         {
-            "logic": 80,
-            "evidence": 70,
-            "rhetoric": 65,
-            "adherence": 90,
+            "user": {"logic": 80, "evidence": 70, "rhetoric": 65, "adherence": 90},
+            "ai": {"logic": 60, "evidence": 55, "rhetoric": 75, "adherence": 85},
             "fallacies_detected": [
-                {"type": "strawman", "explanation": "Misrepresented the claim."}
+                {
+                    "side": "AI",
+                    "type": "strawman",
+                    "explanation": "Misrepresented the claim.",
+                }
             ],
         }
     )
@@ -52,12 +54,20 @@ def test_valid_scorecard_completes_the_match_and_persists_the_scorecard():
     assert match.status == MatchStatus.COMPLETED
 
     scorecard = Scorecard.objects.get(match=match)
-    assert scorecard.logic_score == 80
-    assert scorecard.evidence_score == 70
-    assert scorecard.rhetoric_score == 65
-    assert scorecard.adherence_score == 90
+    assert scorecard.user_logic_score == 80
+    assert scorecard.user_evidence_score == 70
+    assert scorecard.user_rhetoric_score == 65
+    assert scorecard.user_adherence_score == 90
+    assert scorecard.ai_logic_score == 60
+    assert scorecard.ai_evidence_score == 55
+    assert scorecard.ai_rhetoric_score == 75
+    assert scorecard.ai_adherence_score == 85
     assert scorecard.fallacies == [
-        {"type": "strawman", "explanation": "Misrepresented the claim."}
+        {
+            "side": "AI",
+            "type": "strawman",
+            "explanation": "Misrepresented the claim.",
+        }
     ]
 
 
@@ -65,10 +75,10 @@ def test_updates_an_existing_scorecard_rather_than_duplicating_it():
     match = _match_in_evaluating()
     Scorecard.objects.create(
         match=match,
-        logic_score=10,
-        evidence_score=10,
-        rhetoric_score=10,
-        adherence_score=10,
+        user_logic_score=10,
+        user_evidence_score=10,
+        user_rhetoric_score=10,
+        user_adherence_score=10,
     )
 
     with patch(JUDGE_TARGET, return_value=_valid_response()):
@@ -76,7 +86,7 @@ def test_updates_an_existing_scorecard_rather_than_duplicating_it():
 
     assert Scorecard.objects.filter(match=match).count() == 1
     scorecard = Scorecard.objects.get(match=match)
-    assert scorecard.logic_score == 80
+    assert scorecard.user_logic_score == 80
 
 
 def test_malformed_json_is_retried_and_eventually_fails_without_corrupting_the_match():
@@ -96,10 +106,13 @@ def test_schema_violation_is_retried_and_eventually_fails_without_corrupting_the
     match = _match_in_evaluating()
     invalid_response = json.dumps(
         {
-            "logic": "not-a-number",
-            "evidence": 70,
-            "rhetoric": 65,
-            "adherence": 90,
+            "user": {
+                "logic": "not-a-number",
+                "evidence": 70,
+                "rhetoric": 65,
+                "adherence": 90,
+            },
+            "ai": {"logic": 60, "evidence": 55, "rhetoric": 75, "adherence": 85},
             "fallacies_detected": [],
         }
     )
