@@ -152,3 +152,5 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="noreply@debateai.local")
 ANTHROPIC_API_KEY = env("ANTHROPIC_API_KEY", default="")
 ANTHROPIC_MODEL = env("ANTHROPIC_MODEL", default="claude-haiku-4-5")
 AI_TIMEOUT_SECONDS = 8
+# The judge reads the whole debate in a background task, so it can take longer.
+JUDGE_TIMEOUT_SECONDS = 60

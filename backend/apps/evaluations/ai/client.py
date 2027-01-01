@@ -14,18 +14,16 @@ FALLBACK_MESSAGE = (
 )
 
 REPLY_MAX_TOKENS = 1024
-SCORECARD_MAX_TOKENS = 1024
+SCORECARD_MAX_TOKENS = 4096
 
 
-def _client() -> anthropic.Anthropic:
-    return anthropic.Anthropic(
-        api_key=settings.ANTHROPIC_API_KEY, timeout=settings.AI_TIMEOUT_SECONDS
-    )
+def _client(timeout: int) -> anthropic.Anthropic:
+    return anthropic.Anthropic(api_key=settings.ANTHROPIC_API_KEY, timeout=timeout)
 
 
 def generate_opponent_reply(system_prompt: str, context_payload: ContextPayload) -> str:
     try:
-        response = _client().messages.create(
+        response = _client(settings.AI_TIMEOUT_SECONDS).messages.create(
             model=settings.ANTHROPIC_MODEL,
             max_tokens=REPLY_MAX_TOKENS,
             system=system_prompt,
@@ -43,7 +41,7 @@ def generate_opponent_reply(system_prompt: str, context_payload: ContextPayload)
 
 
 def generate_scorecard_response(context_payload: ContextPayload) -> str:
-    response = _client().messages.parse(
+    response = _client(settings.JUDGE_TIMEOUT_SECONDS).messages.parse(
         model=settings.ANTHROPIC_MODEL,
         max_tokens=SCORECARD_MAX_TOKENS,
         system=JUDGE_SYSTEM_PROMPT,

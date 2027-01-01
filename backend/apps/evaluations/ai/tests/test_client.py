@@ -169,7 +169,7 @@ def test_generate_scorecard_response_is_constructed_with_the_configured_timeout(
     generate_scorecard_response(_payload())
 
     _, kwargs = mock_anthropic_cls.call_args
-    assert kwargs["timeout"] == 8
+    assert kwargs["timeout"] == 60
 
 
 @patch(ANTHROPIC_CLS)
