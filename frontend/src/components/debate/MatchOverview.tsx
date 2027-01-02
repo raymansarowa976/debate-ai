@@ -15,6 +15,7 @@ export interface MatchOverviewProps {
   rounds?: RoundDTO[];
   gradingEvents: GradingEventName[];
   onSubmitArgument: (text: string) => void;
+  onSubmitFinalArgument?: (text: string) => void;
   isSubmitting?: boolean;
   error?: string | null;
   onLogout?: () => void;
@@ -36,12 +37,14 @@ export function MatchOverview({
   rounds = [],
   gradingEvents,
   onSubmitArgument,
+  onSubmitFinalArgument,
   isSubmitting = false,
   error = null,
   onLogout,
   isLoggingOut = false,
 }: MatchOverviewProps) {
   const isEvaluating = status === "EVALUATING";
+  const isCompleted = status === "COMPLETED";
 
   return (
     <div className="flex flex-1 flex-col">
@@ -69,12 +72,18 @@ export function MatchOverview({
           <div className="mt-8 space-y-6 rounded-2xl border border-border bg-card p-8 shadow-sm">
             <Transcript rounds={rounds} aiTurnPending={status === "AI_TURN"} />
             {isEvaluating && <GradingProgress events={gradingEvents} />}
-            <DebatePanel
-              status={status}
-              onSubmitArgument={onSubmitArgument}
-              isSubmitting={isSubmitting}
-              error={error}
-            />
+            {!isEvaluating && !isCompleted && (
+              <DebatePanel
+                // A new round means the argument was accepted, so start with an
+                // empty box. A rejected argument stays put for the user to fix.
+                key={rounds.length}
+                status={status}
+                onSubmitArgument={onSubmitArgument}
+                onSubmitFinalArgument={onSubmitFinalArgument}
+                isSubmitting={isSubmitting}
+                error={error}
+              />
+            )}
           </div>
         </div>
       </main>

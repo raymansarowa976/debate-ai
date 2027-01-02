@@ -71,8 +71,17 @@ export async function fetchMatch(matchId: string): Promise<MatchDetail> {
   return res.json();
 }
 
-export async function postArgument(matchId: string, content: string): Promise<MessageDTO> {
-  const res = await fetch(`/api/matches/${matchId}/messages/`, {
+export function postArgument(matchId: string, content: string): Promise<MessageDTO> {
+  return submitMessage(`/api/matches/${matchId}/messages/`, content);
+}
+
+/** Submits the closing argument, which ends the debate and starts the judging. */
+export function postFinalArgument(matchId: string, content: string): Promise<MessageDTO> {
+  return submitMessage(`/api/matches/${matchId}/evaluate/`, content);
+}
+
+async function submitMessage(url: string, content: string): Promise<MessageDTO> {
+  const res = await fetch(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

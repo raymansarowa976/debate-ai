@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { postArgument } from "./matches";
+import { postArgument, postFinalArgument } from "./matches";
 
 function mockFetchOnce(body: unknown, init: { ok: boolean; status?: number } = { ok: true }) {
   const response = {
@@ -80,6 +80,23 @@ describe("postArgument", () => {
 
     await expect(postArgument("match-1", "hi")).rejects.toThrow(
       "Failed to submit argument (500)"
+    );
+  });
+});
+
+describe("postFinalArgument", () => {
+  it("posts the content to the match's evaluate endpoint", async () => {
+    mockFetchOnce({ id: 1, sender: "USER", content: "hi", created_at: "now" });
+
+    await postFinalArgument("match-1", "My closing argument");
+
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/matches/match-1/evaluate/",
+      expect.objectContaining({
+        method: "POST",
+        credentials: "include",
+        body: JSON.stringify({ content: "My closing argument" }),
+      })
     );
   });
 });

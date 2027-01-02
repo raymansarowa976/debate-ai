@@ -197,4 +197,43 @@ describe("MatchOverview", () => {
 
     expect(onLogout).toHaveBeenCalledOnce();
   });
+
+  it.each(["EVALUATING", "COMPLETED"] as const)(
+    "hides the argument box when status is %s",
+    (status) => {
+      render(
+        <MatchOverview
+          user={loggedInUser}
+          topic="Should AI write laws?"
+          status={status}
+          gradingEvents={[]}
+          onSubmitArgument={vi.fn()}
+        />
+      );
+
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    }
+  );
+
+  it("empties the argument box once a new round is added", async () => {
+    const user = userEvent.setup();
+    const props = {
+      user: loggedInUser,
+      topic: "Should AI write laws?",
+      gradingEvents: [],
+      onSubmitArgument: vi.fn(),
+    };
+    const { rerender } = render(<MatchOverview {...props} status="USER_TURN" rounds={[]} />);
+    await user.type(screen.getByRole("textbox"), "My argument");
+
+    rerender(
+      <MatchOverview
+        {...props}
+        status="AI_TURN"
+        rounds={[{ id: 1, round_number: 1, messages: [] }]}
+      />
+    );
+
+    expect(screen.getByRole("textbox")).toHaveValue("");
+  });
 });
