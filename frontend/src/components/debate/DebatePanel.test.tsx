@@ -77,4 +77,48 @@ describe("DebatePanel", () => {
 
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+
+  it("keeps the text after submitting so a rejected argument is not lost", async () => {
+    const user = userEvent.setup();
+    render(<DebatePanel status="USER_TURN" onSubmitArgument={vi.fn()} />);
+
+    await user.type(screen.getByRole("textbox"), "Too short");
+    await user.click(screen.getByRole("button", { name: /submit/i }));
+
+    expect(screen.getByRole("textbox")).toHaveValue("Too short");
+  });
+
+  it("sends the text as the final argument when the debate is ended", async () => {
+    const user = userEvent.setup();
+    const onSubmitArgument = vi.fn();
+    const onSubmitFinalArgument = vi.fn();
+    render(
+      <DebatePanel
+        status="USER_TURN"
+        onSubmitArgument={onSubmitArgument}
+        onSubmitFinalArgument={onSubmitFinalArgument}
+      />
+    );
+
+    await user.type(screen.getByRole("textbox"), "My closing argument");
+    await user.click(screen.getByRole("button", { name: /end debate/i }));
+
+    expect(onSubmitFinalArgument).toHaveBeenCalledWith("My closing argument");
+    expect(onSubmitArgument).not.toHaveBeenCalled();
+  });
+
+  it.each(["INITIALIZED", "AI_TURN"] as const)(
+    "does not offer to end the debate when status is %s",
+    (status) => {
+      render(
+        <DebatePanel
+          status={status}
+          onSubmitArgument={vi.fn()}
+          onSubmitFinalArgument={vi.fn()}
+        />
+      );
+
+      expect(screen.queryByRole("button", { name: /end debate/i })).not.toBeInTheDocument();
+    }
+  );
 });

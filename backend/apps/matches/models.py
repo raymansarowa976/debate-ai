@@ -9,6 +9,7 @@ class MatchStatus(models.TextChoices):
     USER_TURN = "USER_TURN", "User Turn"
     AI_TURN = "AI_TURN", "AI Turn"
     EVALUATING = "EVALUATING", "Evaluating"
+    EVALUATION_FAILED = "EVALUATION_FAILED", "Evaluation Failed"
     COMPLETED = "COMPLETED", "Completed"
 
 

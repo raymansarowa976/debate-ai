@@ -1,6 +1,7 @@
 import pytest
 from django.urls import reverse
 
+from apps.evaluations.models import Scorecard, WinnerChoice
 from apps.matches.models import MatchStatus
 from apps.matches.tests.factories import MatchFactory, MessageFactory, RoundFactory
 
@@ -60,3 +61,72 @@ def test_retrieve_match_requires_authentication(api_client, user):
     response = api_client.get(detail_url(match.id))
 
     assert response.status_code == 403
+
+
+def test_retrieve_match_returns_null_scorecard_before_judging(auth_client, user):
+    match = MatchFactory(user=user)
+
+    response = auth_client.get(detail_url(match.id))
+
+    assert response.status_code == 200
+    assert response.data["scorecard"] is None
+
+
+def test_retrieve_match_returns_both_sides_scores_winner_and_fallacies(
+    auth_client, user
+):
+    match = MatchFactory(user=user, status=MatchStatus.COMPLETED)
+    fallacies = [{"side": "AI", "type": "strawman", "explanation": "Misrepresented."}]
+    Scorecard.objects.create(
+        match=match,
+        user_logic_score=80,
+        user_evidence_score=70,
+        user_rhetoric_score=65,
+        user_adherence_score=90,
+        ai_logic_score=60,
+        ai_evidence_score=55,
+        ai_rhetoric_score=75,
+        ai_adherence_score=85,
+        winner=WinnerChoice.USER,
+        fallacies=fallacies,
+    )
+
+    response = auth_client.get(detail_url(match.id))
+
+    assert response.data["scorecard"] == {
+        "winner": "USER",
+        "user": {
+            "logic": 80,
+            "evidence": 70,
+            "rhetoric": 65,
+            "adherence": 90,
+            "average": 76.25,
+        },
+        "ai": {
+            "logic": 60,
+            "evidence": 55,
+            "rhetoric": 75,
+            "adherence": 85,
+            "average": 68.75,
+        },
+        "fallacies": fallacies,
+    }
+
+
+def test_retrieve_match_returns_null_ai_scores_for_an_older_scorecard(
+    auth_client, user
+):
+    match = MatchFactory(user=user, status=MatchStatus.COMPLETED)
+    Scorecard.objects.create(
+        match=match,
+        user_logic_score=80,
+        user_evidence_score=70,
+        user_rhetoric_score=65,
+        user_adherence_score=90,
+    )
+
+    response = auth_client.get(detail_url(match.id))
+
+    assert response.data["scorecard"]["winner"] is None
+    assert response.data["scorecard"]["ai"] is None
+    assert response.data["scorecard"]["user"]["logic"] == 80

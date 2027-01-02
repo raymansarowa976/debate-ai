@@ -8,6 +8,7 @@ import type { MatchStatus } from "@/lib/api/matches";
 export interface DebatePanelProps {
   status: MatchStatus;
   onSubmitArgument: (text: string) => void;
+  onSubmitFinalArgument?: (text: string) => void;
   isSubmitting?: boolean;
   error?: string | null;
 }
@@ -15,17 +16,19 @@ export interface DebatePanelProps {
 export function DebatePanel({
   status,
   onSubmitArgument,
+  onSubmitFinalArgument,
   isSubmitting = false,
   error = null,
 }: DebatePanelProps) {
   const [value, setValue] = useState("");
   const locked = status === "AI_TURN";
   const disabled = locked || isSubmitting;
+  // Only offered once the AI has argued, so there are two sides to judge.
+  const canFinish = status === "USER_TURN" && onSubmitFinalArgument !== undefined;
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     onSubmitArgument(value);
-    setValue("");
   }
 
   return (
@@ -64,6 +67,24 @@ export function DebatePanel({
         <Button type="submit" size="lg" className="w-full" disabled={disabled}>
           Submit Argument
         </Button>
+        {canFinish && (
+          <>
+            <Button
+              type="button"
+              size="lg"
+              variant="outline"
+              className="w-full"
+              disabled={disabled}
+              onClick={() => onSubmitFinalArgument(value)}
+            >
+              End Debate &amp; Get Verdict
+            </Button>
+            <p className="text-center text-xs text-muted-foreground">
+              Ending the debate sends this as your final argument. The AI won&apos;t reply, and
+              the judge will score both sides.
+            </p>
+          </>
+        )}
       </form>
     </div>
   );

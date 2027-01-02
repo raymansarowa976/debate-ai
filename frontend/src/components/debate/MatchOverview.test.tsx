@@ -41,6 +41,7 @@ describe("MatchOverview", () => {
     ["USER_TURN", /make your strongest argument/i],
     ["AI_TURN", /waiting for the ai to respond/i],
     ["EVALUATING", /judge is scoring/i],
+    ["EVALUATION_FAILED", /couldn't score/i],
     ["COMPLETED", /debate has concluded/i],
   ] as const)("renders a status subtitle for %s", (status, expected) => {
     render(
@@ -196,5 +197,85 @@ describe("MatchOverview", () => {
     await user.click(screen.getByRole("button", { name: /log out/i }));
 
     expect(onLogout).toHaveBeenCalledOnce();
+  });
+
+  it("shows the verdict and scorecard once the match is completed", () => {
+    render(
+      <MatchOverview
+        user={loggedInUser}
+        topic="Should AI write laws?"
+        status="COMPLETED"
+        scorecard={{
+          winner: "AI",
+          user: { logic: 50, evidence: 50, rhetoric: 50, adherence: 50, average: 50 },
+          ai: { logic: 70, evidence: 70, rhetoric: 70, adherence: 70, average: 70 },
+          fallacies: [],
+        }}
+        gradingEvents={[]}
+        onSubmitArgument={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("[Final Verdict]")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "The AI won this debate" })).toBeInTheDocument();
+  });
+
+  it.each(["EVALUATING", "EVALUATION_FAILED", "COMPLETED"] as const)(
+    "hides the argument box when status is %s",
+    (status) => {
+      render(
+        <MatchOverview
+          user={loggedInUser}
+          topic="Should AI write laws?"
+          status={status}
+          gradingEvents={[]}
+          onSubmitArgument={vi.fn()}
+        />
+      );
+
+      expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    }
+  );
+
+  it("empties the argument box once a new round is added", async () => {
+    const user = userEvent.setup();
+    const props = {
+      user: loggedInUser,
+      topic: "Should AI write laws?",
+      gradingEvents: [],
+      onSubmitArgument: vi.fn(),
+    };
+    const { rerender } = render(<MatchOverview {...props} status="USER_TURN" rounds={[]} />);
+    await user.type(screen.getByRole("textbox"), "My argument");
+
+    rerender(
+      <MatchOverview
+        {...props}
+        status="AI_TURN"
+        rounds={[{ id: 1, round_number: 1, messages: [] }]}
+      />
+    );
+
+    expect(screen.getByRole("textbox")).toHaveValue("");
+  });
+
+  it("offers to try again when judging failed", async () => {
+    const user = userEvent.setup();
+    const onRetryJudging = vi.fn();
+    render(
+      <MatchOverview
+        user={loggedInUser}
+        topic="Should AI write laws?"
+        status="EVALUATION_FAILED"
+        gradingEvents={[]}
+        onSubmitArgument={vi.fn()}
+        onRetryJudging={onRetryJudging}
+      />
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(/your arguments are saved/i);
+    await user.click(screen.getByRole("button", { name: "Try Again" }));
+
+    expect(onRetryJudging).toHaveBeenCalledOnce();
   });
 });

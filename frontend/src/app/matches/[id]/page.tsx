@@ -5,8 +5,11 @@ import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MatchOverview } from "@/components/debate/MatchOverview";
 import { fetchCurrentUser, logoutUser } from "@/lib/api/auth";
-import { fetchMatch, postArgument } from "@/lib/api/matches";
+import { fetchMatch, postArgument, postFinalArgument, retryJudging } from "@/lib/api/matches";
 import { useGradingEvents } from "@/lib/ws/useGradingEvents";
+
+// How often to check for the AI's reply or the verdict while waiting on one.
+const WAITING_POLL_MS = 2000;
 
 export default function MatchPage() {
   const { id } = useParams<{ id: string }>();
@@ -22,6 +25,10 @@ export default function MatchPage() {
   const { data: match, isLoading, isError } = useQuery({
     queryKey: ["match", id],
     queryFn: () => fetchMatch(id),
+    refetchInterval: (query) => {
+      const status = query.state.data?.status;
+      return status === "AI_TURN" || status === "EVALUATING" ? WAITING_POLL_MS : false;
+    },
   });
 
   const { mutate: logOut, isPending: isLoggingOut } = useMutation({
@@ -33,17 +40,29 @@ export default function MatchPage() {
   });
 
   const { mutate: submitArgument, isPending } = useMutation({
-    mutationFn: (content: string) => postArgument(id, content),
+    mutationFn: ({ content, isFinal }: { content: string; isFinal: boolean }) =>
+      isFinal ? postFinalArgument(id, content) : postArgument(id, content),
     onMutate: () => {
       setError(null);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["match", id] });
-    },
+    // Returning the promise keeps the form disabled until the new state loads.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["match", id] }),
     onError: (mutationError: Error) => {
       setError(mutationError.message);
       // Our cached status may be stale (e.g. the match flipped to AI_TURN
       // in another tab) - refetch so the UI locks against the real state.
+      queryClient.invalidateQueries({ queryKey: ["match", id] });
+    },
+  });
+
+  const { mutate: retry, isPending: isRetrying } = useMutation({
+    mutationFn: () => retryJudging(id),
+    onMutate: () => {
+      setError(null);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["match", id] }),
+    onError: (mutationError: Error) => {
+      setError(mutationError.message);
       queryClient.invalidateQueries({ queryKey: ["match", id] });
     },
   });
@@ -75,8 +94,12 @@ export default function MatchPage() {
       topic={match.topic}
       status={match.status}
       rounds={match.rounds}
+      scorecard={match.scorecard}
       gradingEvents={gradingEvents}
-      onSubmitArgument={submitArgument}
+      onSubmitArgument={(content) => submitArgument({ content, isFinal: false })}
+      onSubmitFinalArgument={(content) => submitArgument({ content, isFinal: true })}
+      onRetryJudging={() => retry()}
+      isRetryingJudging={isRetrying}
       isSubmitting={isPending}
       error={error}
       onLogout={() => logOut()}
