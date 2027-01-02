@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from apps.evaluations.models import Scorecard
+
 from .models import Match, Message, Round
 
 
@@ -52,9 +54,39 @@ class RoundSerializer(serializers.ModelSerializer):
         fields = ["id", "round_number", "messages"]
 
 
+class ScorecardSerializer(serializers.ModelSerializer):
+    user = serializers.SerializerMethodField()
+    ai = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Scorecard
+        fields = ["winner", "user", "ai", "fallacies"]
+
+    def get_user(self, scorecard):
+        return self._side_scores(scorecard, "user")
+
+    def get_ai(self, scorecard):
+        return self._side_scores(scorecard, "ai")
+
+    @staticmethod
+    def _side_scores(scorecard, side):
+        """Return one side's scores, or None if that side was never scored.
+
+        Scorecards from before per-side scoring have no AI scores.
+        """
+        scores = {
+            criterion: getattr(scorecard, f"{side}_{criterion}_score")
+            for criterion in ("logic", "evidence", "rhetoric", "adherence")
+        }
+        if None in scores.values():
+            return None
+        return {**scores, "average": sum(scores.values()) / len(scores)}
+
+
 class MatchDetailSerializer(serializers.ModelSerializer):
     rounds = RoundSerializer(many=True, read_only=True)
     ai_stance = serializers.CharField(read_only=True)
+    scorecard = ScorecardSerializer(read_only=True, allow_null=True)
 
     class Meta:
         model = Match
@@ -67,6 +99,7 @@ class MatchDetailSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
             "rounds",
+            "scorecard",
         ]
 
 

@@ -31,8 +31,10 @@ class MatchDetailView(generics.RetrieveAPIView):
     lookup_url_kwarg = "match_id"
 
     def get_queryset(self):
-        return Match.objects.filter(user=self.request.user).prefetch_related(
-            "rounds__messages"
+        return (
+            Match.objects.filter(user=self.request.user)
+            .select_related("scorecard")
+            .prefetch_related("rounds__messages")
         )
 
 
