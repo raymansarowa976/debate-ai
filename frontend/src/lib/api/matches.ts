@@ -15,6 +15,7 @@ export type MatchStatus =
   | "USER_TURN"
   | "AI_TURN"
   | "EVALUATING"
+  | "EVALUATION_FAILED"
   | "COMPLETED";
 
 export type Stance = "FOR" | "AGAINST";
@@ -103,6 +104,18 @@ export function postArgument(matchId: string, content: string): Promise<MessageD
 /** Submits the closing argument, which ends the debate and starts the judging. */
 export function postFinalArgument(matchId: string, content: string): Promise<MessageDTO> {
   return submitMessage(`/api/matches/${matchId}/evaluate/`, content);
+}
+
+/** Runs the judge again after it failed, using the arguments already sent. */
+export async function retryJudging(matchId: string): Promise<void> {
+  const res = await fetch(`/api/matches/${matchId}/evaluate/retry/`, {
+    method: "POST",
+    headers: csrfHeaders(),
+    credentials: "include",
+  });
+  if (!res.ok) {
+    throw new Error(await parseErrorDetail(res, `Failed to retry judging (${res.status})`));
+  }
 }
 
 async function submitMessage(url: string, content: string): Promise<MessageDTO> {

@@ -41,6 +41,7 @@ describe("MatchOverview", () => {
     ["USER_TURN", /make your strongest argument/i],
     ["AI_TURN", /waiting for the ai to respond/i],
     ["EVALUATING", /judge is scoring/i],
+    ["EVALUATION_FAILED", /couldn't score/i],
     ["COMPLETED", /debate has concluded/i],
   ] as const)("renders a status subtitle for %s", (status, expected) => {
     render(
@@ -219,7 +220,7 @@ describe("MatchOverview", () => {
     expect(screen.getByRole("heading", { name: "The AI won this debate" })).toBeInTheDocument();
   });
 
-  it.each(["EVALUATING", "COMPLETED"] as const)(
+  it.each(["EVALUATING", "EVALUATION_FAILED", "COMPLETED"] as const)(
     "hides the argument box when status is %s",
     (status) => {
       render(
@@ -256,5 +257,25 @@ describe("MatchOverview", () => {
     );
 
     expect(screen.getByRole("textbox")).toHaveValue("");
+  });
+
+  it("offers to try again when judging failed", async () => {
+    const user = userEvent.setup();
+    const onRetryJudging = vi.fn();
+    render(
+      <MatchOverview
+        user={loggedInUser}
+        topic="Should AI write laws?"
+        status="EVALUATION_FAILED"
+        gradingEvents={[]}
+        onSubmitArgument={vi.fn()}
+        onRetryJudging={onRetryJudging}
+      />
+    );
+
+    expect(screen.getByRole("alert")).toHaveTextContent(/your arguments are saved/i);
+    await user.click(screen.getByRole("button", { name: "Try Again" }));
+
+    expect(onRetryJudging).toHaveBeenCalledOnce();
   });
 });

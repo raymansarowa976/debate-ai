@@ -2,6 +2,7 @@ import Link from "next/link";
 import { DebateClashBackground } from "@/components/auth/AuthBackground";
 import { DebatePanel } from "@/components/debate/DebatePanel";
 import { GradingProgress } from "@/components/debate/GradingProgress";
+import { JudgingFailed } from "@/components/debate/JudgingFailed";
 import { Scorecard } from "@/components/debate/Scorecard";
 import { Transcript } from "@/components/debate/Transcript";
 import { NavAuthActions } from "@/components/marketing/NavAuthActions";
@@ -18,6 +19,8 @@ export interface MatchOverviewProps {
   gradingEvents: GradingEventName[];
   onSubmitArgument: (text: string) => void;
   onSubmitFinalArgument?: (text: string) => void;
+  onRetryJudging?: () => void;
+  isRetryingJudging?: boolean;
   isSubmitting?: boolean;
   error?: string | null;
   onLogout?: () => void;
@@ -29,6 +32,7 @@ const STATUS_SUBTITLES: Record<MatchStatus, string> = {
   USER_TURN: "It's your turn. Make your strongest argument.",
   AI_TURN: "Waiting for the AI to respond…",
   EVALUATING: "The judge is scoring this debate…",
+  EVALUATION_FAILED: "The judge couldn't score this debate.",
   COMPLETED: "This debate has concluded.",
 };
 
@@ -41,6 +45,8 @@ export function MatchOverview({
   gradingEvents,
   onSubmitArgument,
   onSubmitFinalArgument,
+  onRetryJudging,
+  isRetryingJudging = false,
   isSubmitting = false,
   error = null,
   onLogout,
@@ -48,6 +54,7 @@ export function MatchOverview({
 }: MatchOverviewProps) {
   const isEvaluating = status === "EVALUATING";
   const isCompleted = status === "COMPLETED";
+  const hasFailed = status === "EVALUATION_FAILED";
 
   return (
     <div className="flex flex-1 flex-col">
@@ -76,7 +83,14 @@ export function MatchOverview({
             {isCompleted && scorecard && <Scorecard scorecard={scorecard} />}
             <Transcript rounds={rounds} aiTurnPending={status === "AI_TURN"} />
             {isEvaluating && <GradingProgress events={gradingEvents} />}
-            {!isEvaluating && !isCompleted && (
+            {hasFailed && onRetryJudging && (
+              <JudgingFailed
+                onRetry={onRetryJudging}
+                isRetrying={isRetryingJudging}
+                error={error}
+              />
+            )}
+            {!isEvaluating && !isCompleted && !hasFailed && (
               <DebatePanel
                 // A new round means the argument was accepted, so start with an
                 // empty box. A rejected argument stays put for the user to fix.

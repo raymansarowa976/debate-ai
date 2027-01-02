@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { postArgument, postFinalArgument } from "./matches";
+import { postArgument, postFinalArgument, retryJudging } from "./matches";
 
 function mockFetchOnce(body: unknown, init: { ok: boolean; status?: number } = { ok: true }) {
   const response = {
@@ -98,5 +98,27 @@ describe("postFinalArgument", () => {
         body: JSON.stringify({ content: "My closing argument" }),
       })
     );
+  });
+});
+
+describe("retryJudging", () => {
+  it("posts to the match's retry endpoint", async () => {
+    mockFetchOnce(null);
+
+    await retryJudging("match-1");
+
+    expect(fetch).toHaveBeenCalledWith(
+      "/api/matches/match-1/evaluate/retry/",
+      expect.objectContaining({ method: "POST", credentials: "include" })
+    );
+  });
+
+  it("throws with the server's detail message when the retry is refused", async () => {
+    mockFetchOnce(
+      { detail: "This debate is not waiting to be judged again." },
+      { ok: false, status: 409 }
+    );
+
+    await expect(retryJudging("match-1")).rejects.toThrow("not waiting to be judged again");
   });
 });

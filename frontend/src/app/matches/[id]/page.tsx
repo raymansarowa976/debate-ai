@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { MatchOverview } from "@/components/debate/MatchOverview";
 import { fetchCurrentUser, logoutUser } from "@/lib/api/auth";
-import { fetchMatch, postArgument, postFinalArgument } from "@/lib/api/matches";
+import { fetchMatch, postArgument, postFinalArgument, retryJudging } from "@/lib/api/matches";
 import { useGradingEvents } from "@/lib/ws/useGradingEvents";
 
 // How often to check for the AI's reply or the verdict while waiting on one.
@@ -55,6 +55,18 @@ export default function MatchPage() {
     },
   });
 
+  const { mutate: retry, isPending: isRetrying } = useMutation({
+    mutationFn: () => retryJudging(id),
+    onMutate: () => {
+      setError(null);
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["match", id] }),
+    onError: (mutationError: Error) => {
+      setError(mutationError.message);
+      queryClient.invalidateQueries({ queryKey: ["match", id] });
+    },
+  });
+
   const isEvaluating = match?.status === "EVALUATING";
   const gradingEvents = useGradingEvents(id, isEvaluating);
 
@@ -86,6 +98,8 @@ export default function MatchPage() {
       gradingEvents={gradingEvents}
       onSubmitArgument={(content) => submitArgument({ content, isFinal: false })}
       onSubmitFinalArgument={(content) => submitArgument({ content, isFinal: true })}
+      onRetryJudging={() => retry()}
+      isRetryingJudging={isRetrying}
       isSubmitting={isPending}
       error={error}
       onLogout={() => logOut()}
