@@ -40,6 +40,30 @@ export interface RoundDTO {
   messages: MessageDTO[];
 }
 
+export interface SideScores {
+  logic: number;
+  evidence: number;
+  rhetoric: number;
+  adherence: number;
+  average: number;
+}
+
+export interface FallacyDTO {
+  // Missing on scorecards from before each side was scored separately.
+  side?: "USER" | "AI";
+  type: string;
+  explanation: string;
+}
+
+export interface ScorecardDTO {
+  // winner and ai are null on scorecards from before each side was scored
+  // separately; there, user holds the scores for the debate as a whole.
+  winner: "USER" | "AI" | "DRAW" | null;
+  user: SideScores | null;
+  ai: SideScores | null;
+  fallacies: FallacyDTO[];
+}
+
 export interface MatchDetail {
   id: string;
   topic: string;
@@ -47,6 +71,7 @@ export interface MatchDetail {
   created_at: string;
   updated_at: string;
   rounds: RoundDTO[];
+  scorecard: ScorecardDTO | null;
 }
 
 export async function createMatch(topic: string, userStance: Stance): Promise<MatchSummary> {

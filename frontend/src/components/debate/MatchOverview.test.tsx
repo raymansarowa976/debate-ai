@@ -198,6 +198,27 @@ describe("MatchOverview", () => {
     expect(onLogout).toHaveBeenCalledOnce();
   });
 
+  it("shows the verdict and scorecard once the match is completed", () => {
+    render(
+      <MatchOverview
+        user={loggedInUser}
+        topic="Should AI write laws?"
+        status="COMPLETED"
+        scorecard={{
+          winner: "AI",
+          user: { logic: 50, evidence: 50, rhetoric: 50, adherence: 50, average: 50 },
+          ai: { logic: 70, evidence: 70, rhetoric: 70, adherence: 70, average: 70 },
+          fallacies: [],
+        }}
+        gradingEvents={[]}
+        onSubmitArgument={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("[Final Verdict]")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "The AI won this debate" })).toBeInTheDocument();
+  });
+
   it.each(["EVALUATING", "COMPLETED"] as const)(
     "hides the argument box when status is %s",
     (status) => {

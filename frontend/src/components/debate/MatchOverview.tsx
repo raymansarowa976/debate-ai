@@ -2,10 +2,11 @@ import Link from "next/link";
 import { DebateClashBackground } from "@/components/auth/AuthBackground";
 import { DebatePanel } from "@/components/debate/DebatePanel";
 import { GradingProgress } from "@/components/debate/GradingProgress";
+import { Scorecard } from "@/components/debate/Scorecard";
 import { Transcript } from "@/components/debate/Transcript";
 import { NavAuthActions } from "@/components/marketing/NavAuthActions";
 import type { CurrentUser } from "@/lib/api/auth";
-import type { MatchStatus, RoundDTO } from "@/lib/api/matches";
+import type { MatchStatus, RoundDTO, ScorecardDTO } from "@/lib/api/matches";
 import type { GradingEventName } from "@/lib/ws/gradingEvents";
 
 export interface MatchOverviewProps {
@@ -13,6 +14,7 @@ export interface MatchOverviewProps {
   topic: string;
   status: MatchStatus;
   rounds?: RoundDTO[];
+  scorecard?: ScorecardDTO | null;
   gradingEvents: GradingEventName[];
   onSubmitArgument: (text: string) => void;
   onSubmitFinalArgument?: (text: string) => void;
@@ -35,6 +37,7 @@ export function MatchOverview({
   topic,
   status,
   rounds = [],
+  scorecard = null,
   gradingEvents,
   onSubmitArgument,
   onSubmitFinalArgument,
@@ -64,12 +67,13 @@ export function MatchOverview({
 
         <div className="relative z-10 mx-auto w-full max-w-2xl">
           <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-            [Live Match]
+            {isCompleted ? "[Final Verdict]" : "[Live Match]"}
           </p>
           <h1 className="mt-3 text-3xl font-semibold tracking-tight">{topic}</h1>
           <p className="mt-2 text-muted-foreground">{STATUS_SUBTITLES[status]}</p>
 
           <div className="mt-8 space-y-6 rounded-2xl border border-border bg-card p-8 shadow-sm">
+            {isCompleted && scorecard && <Scorecard scorecard={scorecard} />}
             <Transcript rounds={rounds} aiTurnPending={status === "AI_TURN"} />
             {isEvaluating && <GradingProgress events={gradingEvents} />}
             {!isEvaluating && !isCompleted && (

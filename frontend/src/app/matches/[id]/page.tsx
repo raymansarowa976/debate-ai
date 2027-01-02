@@ -82,6 +82,7 @@ export default function MatchPage() {
       topic={match.topic}
       status={match.status}
       rounds={match.rounds}
+      scorecard={match.scorecard}
       gradingEvents={gradingEvents}
       onSubmitArgument={(content) => submitArgument({ content, isFinal: false })}
       onSubmitFinalArgument={(content) => submitArgument({ content, isFinal: true })}
