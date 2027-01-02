@@ -1,7 +1,8 @@
 import logging
 
-from celery import shared_task
+from celery import Task, shared_task
 from django.db import transaction
+from django.utils import timezone
 from pydantic import ValidationError
 
 from apps.evaluations.ai.client import generate_scorecard_response
@@ -19,8 +20,18 @@ class ScorecardValidationError(Exception):
     """Raised when the judge's raw response fails schema validation."""
 
 
+class EvaluateMatchTask(Task):
+    def on_failure(self, exc, task_id, args, kwargs, einfo):
+        """Let the user retry judging once every automatic retry has failed."""
+        match_id = kwargs["match_id"] if "match_id" in kwargs else args[0]
+        Match.objects.filter(id=match_id, status=MatchStatus.EVALUATING).update(
+            status=MatchStatus.EVALUATION_FAILED, updated_at=timezone.now()
+        )
+
+
 @shared_task(
     bind=True,
+    base=EvaluateMatchTask,
     autoretry_for=(ScorecardValidationError,),
     retry_backoff=True,
     retry_backoff_max=60,

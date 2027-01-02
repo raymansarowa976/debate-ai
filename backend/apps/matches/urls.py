@@ -2,6 +2,7 @@ from django.urls import path, register_converter
 
 from .sharing import HashSlugConverter
 from .views import (
+    EvaluationRetryView,
     EvaluationSubmissionView,
     MatchCreateView,
     MatchDetailView,
@@ -28,5 +29,10 @@ urlpatterns = [
         "<uuid:match_id>/evaluate/",
         EvaluationSubmissionView.as_view(),
         name="match-evaluate",
+    ),
+    path(
+        "<uuid:match_id>/evaluate/retry/",
+        EvaluationRetryView.as_view(),
+        name="match-evaluate-retry",
     ),
 ]

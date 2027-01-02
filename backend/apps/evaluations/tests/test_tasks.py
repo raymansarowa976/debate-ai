@@ -99,7 +99,7 @@ def test_malformed_json_is_retried_and_eventually_fails_without_corrupting_the_m
     assert result.failed()
     assert mock_judge.call_count == 4  # initial attempt + 3 retries
     match.refresh_from_db()
-    assert match.status == MatchStatus.EVALUATING
+    assert match.status == MatchStatus.EVALUATION_FAILED
     assert not Scorecard.objects.filter(match=match).exists()
 
 
@@ -124,7 +124,7 @@ def test_schema_violation_is_retried_and_eventually_fails_without_corrupting_the
     assert result.failed()
     assert mock_judge.call_count == 4
     match.refresh_from_db()
-    assert match.status == MatchStatus.EVALUATING
+    assert match.status == MatchStatus.EVALUATION_FAILED
     assert not Scorecard.objects.filter(match=match).exists()
 
 
@@ -197,3 +197,15 @@ def test_validation_error_raised_by_the_sdk_is_retried():
 
     assert not result.failed()
     assert mock_judge.call_count == 2
+
+
+def test_api_error_marks_the_match_as_failed_so_it_can_be_retried():
+    match = _match_in_evaluating()
+
+    with patch(JUDGE_TARGET, side_effect=ConnectionError("API unreachable")):
+        result = evaluate_match_task.apply(args=[str(match.id)])
+
+    assert result.failed()
+    match.refresh_from_db()
+    assert match.status == MatchStatus.EVALUATION_FAILED
+    assert not Scorecard.objects.filter(match=match).exists()

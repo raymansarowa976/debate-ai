@@ -119,3 +119,24 @@ class EvaluationSubmissionView(generics.CreateAPIView):
             match.save(update_fields=["status", "updated_at"])
         evaluate_match_task.delay(str(match.id))
         return Response(serializer.data, status=status.HTTP_202_ACCEPTED)
+
+
+class EvaluationRetryView(APIView):
+    """Judge a finished debate again after the previous attempt failed."""
+
+    def post(self, request, *args, **kwargs):
+        with transaction.atomic():
+            match = get_object_or_404(
+                Match.objects.select_for_update(),
+                id=self.kwargs["match_id"],
+                user=request.user,
+            )
+            if match.status != MatchStatus.EVALUATION_FAILED:
+                return Response(
+                    {"detail": "This debate is not waiting to be judged again."},
+                    status=status.HTTP_409_CONFLICT,
+                )
+            match.status = MatchStatus.EVALUATING
+            match.save(update_fields=["status", "updated_at"])
+        evaluate_match_task.delay(str(match.id))
+        return Response(status=status.HTTP_202_ACCEPTED)
